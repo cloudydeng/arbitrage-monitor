@@ -1,0 +1,159 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /
+  
+spring:
+  application:
+    name: arbitrage-monitor
+  
+  # 数据源配置
+  datasource:
+    url: jdbc:mysql://localhost:3306/arbitrage_monitor?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai
+    username: root
+    password: root
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+  
+  # JPA配置
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.MySQL8Dialect
+  
+  # Redis配置
+  redis:
+    host: localhost
+    port: 6379
+    password:
+    database: 0
+    timeout: 10000
+    lettuce:
+      pool:
+        max-active: 20
+        max-idle: 10
+        min-idle: 5
+        max-wait: 3000
+  
+  # Jackson配置
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: GMT+8
+    serialization:
+      write-dates-as-timestamps: false
+  
+# 交易所配置
+exchange:
+  # Binance配置
+  binance:
+    enabled: true
+    api-key: ${BINANCE_API_KEY:}
+    api-secret: ${BINANCE_API_SECRET:}
+    testnet: false
+    base-url: https://api.binance.com
+    testnet-url: https://testnet.binance.vision
+    websocket-url: wss://stream.binance.com:9443/ws
+    
+  # OKX配置
+  okx:
+    enabled: false
+    api-key: ${OKX_API_KEY:}
+    api-secret: ${OKX_API_SECRET:}
+    passphrase: ${OKX_PASSPHRASE:}
+    base-url: https://www.okx.com
+    websocket-url: wss://ws.okx.com:8443/ws/v5/public
+    
+  # Huobi配置
+  huobi:
+    enabled: false
+    access-key: ${HUOBI_ACCESS_KEY:}
+    secret-key: ${HUOBI_SECRET_KEY:}
+    base-url: https://api.huobi.pro
+    websocket-url: wss://api.huobi.pro/ws
+
+# 套利监控配置
+arbitrage:
+  # 通用配置
+  enabled: true
+  thread-pool-size: 10
+  cache-ttl: 3000  # 缓存时间(ms)
+  
+  # 策略配置
+  strategies:
+    simple-arbitrage:
+      enabled: true
+      min-profit-rate: 0.0015  # 最小利润率 0.15%
+      max-spread: 0.0020      # 最大价差 0.20%
+      check-interval: 1000    # 检查间隔(ms)
+      max-opportunities: 10   # 最大保留机会数
+      
+    triangular-arbitrage:
+      enabled: false
+      min-profit-rate: 0.0030
+      symbols: ["BTC/USDT", "ETH/USDT", "BTC/ETH"]
+      check-interval: 2000
+      
+  # 监控配置
+  monitor:
+    symbols: ["BTCUSDT", "ETHUSDT", "BNBUSDT", "SOLUSDT", "ADAUSDT"]
+    exchanges: ["binance"]  # 目前只启用binance
+    depth-level: 5          # 订单簿深度
+    update-interval: 1000   # 数据更新间隔(ms)
+  
+  # 交易配置
+  trade:
+    auto-execute: false     # 是否自动执行交易
+    max-order-amount: 1000  # 单笔最大金额(USDT)
+    max-daily-volume: 10000 # 日交易量限制(USDT)
+    fee-rate: 0.001         # 手续费率 0.1%
+    
+# 风控配置
+risk:
+  order-rate-limit: 100     # 每秒最大下单数
+  cancel-rate-limit: 50     # 每秒最大撤单数
+  max-open-orders: 20       # 最大挂单数
+  price-deviation: 0.5      # 价格偏离度限制
+  
+# 日志配置
+logging:
+  level:
+    com.arbitrage: INFO
+    org.springframework: WARN
+  file:
+    name: logs/arbitrage-monitor.log
+  logback:
+    rollingpolicy:
+      max-file-size: 10MB
+      max-history: 30
+  
+# 监控端点
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+  endpoint:
+    health:
+      show-details: always
+  
+# 文档配置
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: alpha
+    tags-sorter: alpha
